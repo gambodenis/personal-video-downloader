@@ -7,11 +7,15 @@ Petite application de bureau Windows (Python + Tkinter) basée sur [yt-dlp](http
 ## Fonctionnalités
 
 - Liste claire des formats : qualité, résolution, conteneur, codec, IPS, audio et taille estimée.
+- Ligne « Meilleure qualité » qui indique la résolution, le codec et la taille réellement obtenus.
 - Vue simplifiée (une ligne par résolution, H.264 privilégié) ou liste complète de tous les formats vidéo.
 - Téléchargements simultanés : sélectionnez plusieurs formats avec Ctrl/Maj, ou analysez un autre lien pendant qu'un téléchargement est en cours.
-- File de téléchargements avec progression et état par tâche (jusqu'à trois téléchargements actifs à la fois).
+- File de téléchargements avec barre de progression, taille, vitesse et temps restant (jusqu'à trois téléchargements actifs à la fois).
+- Actions sur la file : **Réessayer**, **Annuler** (les fichiers partiels sont supprimés), **Retirer**, **Nettoyer la liste**, aussi par clic droit.
+- Détail complet de l'erreur sous la liste quand une tâche en échec est sélectionnée.
+- Vérification de la version de yt-dlp au démarrage et mise à jour en un clic (en mode script).
 - Fusion automatique vidéo + audio via FFmpeg pour les formats sans piste audio.
-- Mémorisation du dossier de téléchargement.
+- Mémorisation des préférences : dossier, navigateur pour les cookies, affichage de tous les formats, taille et position de la fenêtre.
 - Utilisation optionnelle des cookies d'un navigateur (Chrome, Edge, Firefox, Brave) pour les vidéos qui renvoient une erreur 403.
 - Messages d'erreur explicites (403, vidéo privée ou indisponible, FFmpeg manquant…).
 - Exécutable Windows autonome générable avec PyInstaller.
@@ -49,15 +53,16 @@ py main.py
 3. Cliquez sur **Télécharger la sélection** : chaque choix apparaît dans la file et démarre dès qu'une place se libère.
 4. Pour une autre vidéo, remplacez le lien et cliquez sur **Analyser** sans attendre les téléchargements en cours.
 
-Le dossier de destination est mémorisé dans `%APPDATA%\VideoDownloader\config.json`. Par défaut, le dossier `Téléchargements` de l'utilisateur est utilisé.
+Les préférences sont mémorisées dans `%APPDATA%\VideoDownloader\config.json`. Par défaut, le dossier `Téléchargements` de l'utilisateur est utilisé.
 
 ### En cas d'erreur HTTP 403
 
 Si une vidéo accessible dans votre navigateur renvoie une erreur 403 :
 
-1. Sélectionnez ce navigateur dans **Session YouTube**.
+1. Sélectionnez ce navigateur dans **Cookies navigateur**.
 2. Fermez complètement le navigateur.
-3. Réessayez.
+3. Sélectionnez la tâche en échec et cliquez sur **Réessayer**.
+4. Si l'erreur persiste, mettez yt-dlp à jour (bouton en haut à droite) : YouTube change régulièrement, et une version trop ancienne de yt-dlp est la cause la plus fréquente des erreurs 403.
 
 L'application utilise alors les cookies locaux de ce navigateur, pour cette requête uniquement. N'activez cette option qu'en cas de besoin. Elle ne garantit pas le téléchargement : une vidéo privée sans accès, supprimée ou indisponible ne peut pas être récupérée.
 
@@ -69,7 +74,7 @@ build_windows.bat
 
 Le script installe yt-dlp et PyInstaller (connexion Internet requise la première fois), puis génère un fichier autonome dans `dist\VideoDownloader.exe`.
 
-L'exécutable n'embarque **pas** FFmpeg : installez-le séparément et ajoutez-le au `PATH` pour les formats sans audio intégré.
+L'exécutable embarque sa propre copie de yt-dlp : pour la mettre à jour, relancez simplement `build_windows.bat`. Il n'embarque **pas** FFmpeg : installez-le séparément et ajoutez-le au `PATH` pour les formats sans audio intégré.
 
 ## Tests
 

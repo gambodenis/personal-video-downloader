@@ -8,7 +8,13 @@ from main import (
     explain_download_error,
     format_duration,
     format_size,
+    is_newer_version,
     make_youtube_options,
+    plural,
+    predict_auto_pick,
+    progress_bar,
+    restore_geometry,
+    short_error_label,
 )
 
 FORMATS = [
@@ -88,11 +94,66 @@ class ChoiceTests(unittest.TestCase):
         self.assertNotIn("sb0", ids)
 
 
+class AutoChoiceTests(unittest.TestCase):
+    def test_auto_row_shows_the_mp4_stream_really_picked(self) -> None:
+        formats = FORMATS + [
+            {"format_id": "313", "ext": "webm", "height": 2160, "width": 3840, "fps": 24,
+             "vcodec": "vp9", "acodec": "none", "tbr": 9000, "protocol": "https"},
+        ]
+        auto = build_choices(formats, has_ffmpeg=True)[0]
+        self.assertEqual(auto["kind"], "auto")
+        self.assertIn("1080p", auto["quality"])
+        self.assertEqual(auto["resolution"], "1920×1080")
+        self.assertEqual(auto["container"], "MP4")
+        self.assertEqual(auto["codec"], "H.264")
+
+    def test_auto_prefers_av1_mp4_like_yt_dlp(self) -> None:
+        formats = FORMATS + [
+            {"format_id": "401", "ext": "mp4", "height": 2160, "width": 3840, "fps": 24,
+             "vcodec": "av01.0.12M.08", "acodec": "none", "filesize": 9000, "protocol": "https"},
+        ]
+        video, audio = predict_auto_pick(formats, has_ffmpeg=True)
+        self.assertEqual(video["format_id"], "401")
+        self.assertEqual(audio["format_id"], "140")
+        auto = build_choices(formats, has_ffmpeg=True)[0]
+        self.assertEqual(auto["size"], "≈ " + format_size(10000))
+
+    def test_auto_without_ffmpeg_uses_muxed_stream(self) -> None:
+        video, audio = predict_auto_pick(FORMATS, has_ffmpeg=False)
+        self.assertEqual(video["format_id"], "18")
+        self.assertIsNone(audio)
+
+
+class UiHelperTests(unittest.TestCase):
+    def test_progress_bar(self) -> None:
+        self.assertEqual(progress_bar(50, 4), "▰▰▱▱")
+        self.assertEqual(progress_bar(150, 4), "▰▰▰▰")
+
+    def test_version_comparison(self) -> None:
+        self.assertTrue(is_newer_version("2026.12.14", "2026.10.26"))
+        self.assertFalse(is_newer_version("2026.10.26", "2026.10.26"))
+        self.assertFalse(is_newer_version(None, "2026.10.26"))
+
+    def test_plural(self) -> None:
+        self.assertEqual(plural(1, "échec"), "1 échec")
+        self.assertEqual(plural(3, "échec"), "3 échecs")
+
+    def test_restore_geometry_clamps_to_screen(self) -> None:
+        self.assertEqual(restore_geometry("1000x700+1500+50", 1920, 1080), "1000x700+920+50")
+        self.assertIsNone(restore_geometry("3000x700+0+0", 1920, 1080))
+        self.assertIsNone(restore_geometry(None, 1920, 1080))
+
+
 class ErrorTests(unittest.TestCase):
     def test_http_403_has_actionable_guidance(self) -> None:
         guidance = explain_download_error("HTTP Error 403: Forbidden")
         self.assertIn("actualisez les formats", guidance.lower())
-        self.assertIn("Session YouTube", guidance)
+        self.assertIn("Cookies navigateur", guidance)
+        self.assertIn("yt-dlp", guidance)
+
+    def test_short_error_labels(self) -> None:
+        self.assertEqual(short_error_label("HTTP Error 403: Forbidden"), "Échec · accès refusé (403)")
+        self.assertEqual(short_error_label("boom"), "Échec")
 
     def test_unavailable_video_is_explained(self) -> None:
         guidance = explain_download_error("This video is unavailable")
